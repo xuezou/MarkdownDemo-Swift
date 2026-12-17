@@ -256,13 +256,13 @@ private extension Color {
 #Preview {
     MermaidFlowchartView(source: """
     flowchart TD
-        A([路线标签管理]) --> B{标签类型}
-        B -->|系统标签| C[Saved / Liked 不可删改]
+        A([文档标签管理]) --> B{标签类型}
+        B -->|系统标签| C[Inbox / Favorite 不可删改]
         B -->|自定义标签| D{用户操作}
         D -->|创建| E[创建标签]
         D -->|重命名| F[更新标签名]
         D -->|删除| G[删除标签]
-        G --> H[关联路线回到 Saved]
+        G --> H[关联文档回到 Inbox]
         C --> I([完成])
         E --> I
         F --> I

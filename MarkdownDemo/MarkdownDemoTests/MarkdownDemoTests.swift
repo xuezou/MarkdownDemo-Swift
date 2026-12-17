@@ -16,36 +16,36 @@ struct MarkdownDemoTests {
     private let sampleMarkdownTable = """
     | 类型 | 文档或风险 | 处理 |
     | --- | --- | --- |
-    | 关联 PRD | 《地图 Map 交互 PRD》 | 承接地图手势、Drop Pin、地址栏拖拽、地图容器细节 |
-    | 开放风险 | `MossCode Route` 具体结构需要三端共同评审 | 本 PRD 记录当前 CLOUD 字段，不冻结 `data.routeData` 内部结构 |
+    | 编辑指南 | 《Markdown 入门指南》 | 介绍标题、段落、列表以及行内代码的常用写法 |
+    | 开放问题 | `Book Index` 的字段命名需要校对 | 保留当前示例，确认 `book.chapters` 的嵌套结构 |
     """
 
     private let sampleLongMarkdownTable = """
     | 类型 | 文档或风险 | 处理 |
     | --- | --- | --- |
-    | 关联 PRD | 《地图 Map 交互 PRD》 | 承接地图手势、Drop Pin、地址栏拖拽、地图容器细节 |
-    | 关联 PRD | 《Action 路线使用 PRD》 | 承接 Action 中使用路线、PHI 同步入口、去起点判断、3-2-1 |
-    | 关联 PRD | 《路线导入导出 PRD》 | 承接 GPX 导入导出、Strava/Komoot 同步、三方 App 打开 MossCode |
-    | 关联 PRD | 《分享能力 PRD》 | 承接 APP 分享入口、好友分享、外链或系统分享 |
-    | 关联 PRD | 《隐私设置 PRD》 | 承接首尾隐藏、好友可见性、个人主页展示裁剪、高斯模糊 |
-    | 关联 PRD | 《轨迹 Trace PRD》 | 承接 Trace 采集、上传、解析触发和候选路线输出 |
-    | 关联 PRD | 《赛段 Segment PRD》 | 承接 Segment CRUD、排行、图层叠加 |
-    | 关联 PRD | 《POI 通用地点资产 PRD》 | 承接 POI 字段、分类、标签、保存 |
-    | 关联 PRD | 《POI 运动消费与 PHI 同步 PRD》 | 承接 POI 作为路线输入的消费流程 |
-    | 开放风险 | `MossCode Route` 具体结构需要三端共同评审 | 本 PRD 记录当前 CLOUD 字段，不冻结 `data.routeData` 内部结构 |
-    | 开放风险 | PHI 离线导航字段裁剪依赖 BLE 协议和 PHI 导航实现 | 由技术方案承接 |
-    | 开放风险 | Segment 向后兼容只定义能力要求 | 不进入本期 ROI 资产功能 |
+    | 编辑指南 | 《Markdown 入门指南》 | 介绍标题、段落、列表以及行内代码的常用写法 |
+    | 编辑指南 | 《章节与目录》 | 说明多级标题、章节编号、文内导航和书签命名规则 |
+    | 编辑指南 | 《图文排版指南》 | 说明 PNG/JPEG 插图、图注、相对路径以及缺失文件的处理方式 |
+    | 编辑指南 | 《代码示例》 | 介绍代码围栏、缩进和语言标识 |
+    | 编辑指南 | 《引用与脚注》 | 约定引用来源、出处、页码与脚注格式 |
+    | 编辑指南 | 《校对指南》 | 检查中文标点、数字、单位与中英文混排 |
+    | 编辑指南 | 《术语表 Glossary》 | 统一书中出现的专业名词和缩写 |
+    | 编辑指南 | 《封面设计》 | 说明字号、颜色、留白和封面插画尺寸 |
+    | 编辑指南 | 《印刷和电子版》 | 对照不同格式的输出要求 |
+    | 开放问题 | `Book Index` 的字段命名需要校对 | 保留当前示例，确认 `book.chapters` 的嵌套结构 |
+    | 开放问题 | PDF 目录中的长标题可能换行 | 补充双行标题排版样例 |
+    | 开放问题 | 附录是否单独编号 | 交由编辑确认 |
     """
 
     private let sampleMermaidFlowchart = """
     flowchart TD
-        A([路线标签管理]) --> B{标签类型}
-        B -->|系统标签| C[Saved / Liked 不可删改]
+        A([文档标签管理]) --> B{标签类型}
+        B -->|系统标签| C[Inbox / Favorite 不可删改]
         B -->|自定义标签| D{用户操作}
         D -->|创建| E[创建标签]
         D -->|重命名| F[更新标签名]
         D -->|删除| G[删除标签]
-        G --> H[关联路线回到 Saved]
+        G --> H[关联文档回到 Inbox]
         C --> I([完成])
         E --> I
         F --> I
@@ -56,26 +56,26 @@ struct MarkdownDemoTests {
     sequenceDiagram
         participant U as 用户
         participant APP
-        participant D as DIAL / PHI
-        participant API as 后端
+        participant D as Draft / Cache
+        participant API as 文档服务
 
-        U->>APP: 扫码
-        APP->>D: stat.device + sys.bind
-        D-->>APP: 凭证写入成功
-        APP->>API: 幂等创建设备
-        API-->>APP: DeviceInfo
-        APP->>APP: 本地事务提交
-        APP->>APP: paired=true
+        U->>APP: 发布草稿
+        APP->>D: draft.read + assets.list
+        D-->>APP: 草稿已载入
+        APP->>API: 创建发布版本
+        API-->>APP: Revision
+        APP->>APP: 更新本地索引
+        APP->>APP: published=true
 
-        alt 自动日期时间开启
-            APP->>D: sys.time.sync
-            D-->>APP: 时间已接受
-        else 自动日期时间关闭
-            APP->>APP: 不自动覆盖 PHI 时间
+        alt 存在附件
+            APP->>D: assets.read
+            D-->>APP: 附件已载入
+        else 没有附件
+            APP->>APP: 跳过附件上传
         end
 
-        opt 用户可选 WiFi
-            APP->>D: net.wifi.*
+        opt 邮件通知
+            APP->>API: notify.subscribers
         end
     """
 
@@ -129,7 +129,7 @@ struct MarkdownDemoTests {
         #expect(table.headers == ["类型", "文档或风险", "处理"])
         #expect(table.alignments == [.left, .left, .left])
         #expect(table.rows.count == 2)
-        #expect(table.rows[1][1] == "`MossCode Route` 具体结构需要三端共同评审")
+        #expect(table.rows[1][1] == "`Book Index` 的字段命名需要校对")
     }
 
     @MainActor
@@ -138,8 +138,8 @@ struct MarkdownDemoTests {
 
         #expect(rendered.contains("┌"))
         #expect(rendered.contains("┼"))
-        #expect(rendered.contains("《地图 Map 交互 PRD》"))
-        #expect(rendered.contains("不冻结 data.routeData 内部结构"))
+        #expect(rendered.contains("《Markdown 入门指南》"))
+        #expect(rendered.contains("确认 book.chapters 的嵌套结构"))
     }
 
     @MainActor
@@ -147,14 +147,14 @@ struct MarkdownDemoTests {
         let mermaid = """
         ```mermaid
         flowchart TD
-            A([路线标签管理]) --> B{标签类型}
+            A([文档标签管理]) --> B{标签类型}
         ```
         """
 
         let rendered = String(MarkdownRenderer.render(markdown: mermaid).characters)
 
         #expect(rendered.contains("Mermaid Flowchart"))
-        #expect(rendered.contains("路线标签管理"))
+        #expect(rendered.contains("文档标签管理"))
         #expect(!rendered.contains("```mermaid"))
     }
 
@@ -165,7 +165,7 @@ struct MarkdownDemoTests {
         #expect(flowchart.direction == .topDown)
         #expect(flowchart.nodes.count == 9)
         #expect(flowchart.edges.count == 11)
-        #expect(flowchart.node(id: "A")?.label == "路线标签管理")
+        #expect(flowchart.node(id: "A")?.label == "文档标签管理")
         #expect(flowchart.node(id: "A")?.shape == .stadium)
         #expect(flowchart.node(id: "B")?.shape == .decision)
         #expect(flowchart.node(id: "C")?.shape == .process)
@@ -178,13 +178,13 @@ struct MarkdownDemoTests {
 
         #expect(diagram.participants.map(\.id) == ["U", "APP", "D", "API"])
         #expect(diagram.participant(id: "U")?.displayName == "用户")
-        #expect(diagram.participant(id: "D")?.displayName == "DIAL / PHI")
+        #expect(diagram.participant(id: "D")?.displayName == "Draft / Cache")
         #expect(diagram.messages.count == 11)
-        #expect(diagram.messages.contains { $0.from == "APP" && $0.to == "APP" && $0.text == "paired=true" })
+        #expect(diagram.messages.contains { $0.from == "APP" && $0.to == "APP" && $0.text == "published=true" })
         #expect(diagram.messages.contains { $0.from == "D" && $0.to == "APP" && $0.style == .dashed })
-        #expect(diagram.statements.contains { $0 == .groupStart(kind: .alt, title: "自动日期时间开启") })
-        #expect(diagram.statements.contains { $0 == .groupElse(title: "自动日期时间关闭") })
-        #expect(diagram.statements.contains { $0 == .groupStart(kind: .opt, title: "用户可选 WiFi") })
+        #expect(diagram.statements.contains { $0 == .groupStart(kind: .alt, title: "存在附件") })
+        #expect(diagram.statements.contains { $0 == .groupElse(title: "没有附件") })
+        #expect(diagram.statements.contains { $0 == .groupStart(kind: .opt, title: "邮件通知") })
     }
 
     @MainActor
@@ -298,7 +298,7 @@ struct MarkdownDemoTests {
         #expect(title.contains("# Dependencies"))
         #expect(table.headers == ["类型", "文档或风险", "处理"])
         #expect(table.rows.count == 12)
-        #expect(table.rows[9][1] == "`MossCode Route` 具体结构需要三端共同评审")
+        #expect(table.rows[9][1] == "`Book Index` 的字段命名需要校对")
         #expect(tail.contains("After table."))
     }
 
@@ -320,8 +320,19 @@ struct MarkdownDemoTests {
         #expect(content.contains("category: \"advanced\""))
         #expect(content.contains("```mermaid"))
 
-        for sensitiveTerm in ["路线", "PRD", "MossCode", "PHI", "地图", "Segment", "POI", "Action", "Strava", "Komoot"] {
-            #expect(!content.contains(sensitiveTerm))
+        let samples = [content, sampleMarkdownTable, sampleLongMarkdownTable,
+                       sampleMermaidFlowchart, sampleMermaidSequenceDiagram]
+        let previewFiles = ["MarkdownTableView.swift", "MermaidFlowchartView.swift", "MermaidSequenceDiagramView.swift"]
+        let previews = try previewFiles.map { file in
+            let url = projectURL.appendingPathComponent("MarkdownDemo").appendingPathComponent(file)
+            let source = try String(contentsOf: url, encoding: .utf8)
+            return source.components(separatedBy: "#Preview").dropFirst().joined(separator: "\n")
+        }
+        for sensitiveTerm in ["路线", "PRD", "MossCode", "PHI", "地图", "Segment", "POI", "Action", "Strava", "Komoot",
+                              "DIAL", "stat.device", "sys.bind", "net.wifi", "data.routeData"] {
+            for sample in samples + previews {
+                #expect(!sample.contains(sensitiveTerm))
+            }
         }
 
         let blocks = MarkdownPreviewBlockParser.parse(markdownBody(from: content))

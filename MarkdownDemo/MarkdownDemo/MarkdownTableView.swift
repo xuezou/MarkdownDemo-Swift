@@ -129,10 +129,10 @@ private struct MarkdownTableCell: View {
 
 #Preview {
     if let table = MarkdownTableParser.parse("""
-    | 类型 | 文档或风险 | 处理 |
-    | --- | --- | --- |
-    | 关联 PRD | 《地图 Map 交互 PRD》 | 承接地图手势、Drop Pin、地址栏拖拽、地图容器细节 |
-    | 开放风险 | `MossCode Route` 具体结构需要三端共同评审 | 本 PRD 记录当前 CLOUD 字段，不冻结 `data.routeData` 内部结构 |
+    | 字段 | 类型 | 说明 |
+    | :--- | :---: | ---: |
+    | `title` | String | 章节标题 |
+    | `author` | String \\| null | 未指定作者时使用默认署名 |
     """) {
         MarkdownTableView(table: table)
             .padding()

@@ -324,15 +324,15 @@ private extension MermaidSequenceDiagram.GroupKind {
         sequenceDiagram
             participant U as 用户
             participant APP
-            participant D as DIAL / PHI
-            participant API as 后端
-            U->>APP: 扫码
-            APP->>D: stat.device + sys.bind
-            D-->>APP: 凭证写入成功
-            alt 自动日期时间开启
-                APP->>D: sys.time.sync
-            else 自动日期时间关闭
-                APP->>APP: 不自动覆盖 PHI 时间
+            participant D as Draft / Cache
+            participant API as 文档服务
+            U->>APP: 发布草稿
+            APP->>D: draft.read
+            D-->>APP: 草稿已载入
+            alt 存在附件
+                APP->>API: 上传附件
+            else 没有附件
+                APP->>APP: 跳过附件上传
             end
         """)!
     )
