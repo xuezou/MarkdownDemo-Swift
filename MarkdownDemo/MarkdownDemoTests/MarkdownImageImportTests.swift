@@ -15,7 +15,7 @@ struct MarkdownImageImportTests {
         let result = try #require(imported.first)
         #expect(result.url.deletingLastPathComponent().lastPathComponent == "assets")
         #expect(result.wasCopied)
-        let reference = try #require(MarkdownImageReference.blocks(in: result.markdown)[0]?.image)
+        let reference = try imageReference(in: result.markdown)
         #expect(try reference.localURL(relativeTo: note) == result.url)
         #expect(reference.altText == "图 [a] %20 (1)")
         #expect(try Data(contentsOf: result.url) == Data(contentsOf: source))
@@ -120,10 +120,19 @@ struct MarkdownImageImportTests {
         try ImageTestFiles.writeImage(to: source)
         let note = directory.appendingPathComponent("note.md")
         let imported = try MarkdownImageImporter.copy([source], to: note)[0]
-        let reference = try #require(MarkdownImageReference.blocks(in: imported.markdown)[0]?.image)
+        let reference = try imageReference(in: imported.markdown)
         #expect(reference.altText == "photo&copy; &#x41;")
         let resolved = try reference.localURL(relativeTo: note)
         #expect(resolved.path == imported.url.path)
         #expect(try MarkdownLocalImage.load(at: resolved).width == 16)
+    }
+
+    private func imageReference(in markdown: String) throws -> MarkdownImageReference {
+        let blocks = MarkdownPreviewBlockParser.parse(markdown)
+        try #require(blocks.count == 1)
+        return try #require(blocks.compactMap { block -> MarkdownImageReference? in
+            guard case .image(let image) = block else { return nil }
+            return image
+        }.first)
     }
 }

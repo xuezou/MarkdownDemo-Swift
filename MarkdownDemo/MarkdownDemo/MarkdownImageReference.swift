@@ -17,16 +17,6 @@ struct MarkdownImageReference: Equatable, Sendable {
         return Self(destination: destination, altText: plainText(image), title: image.title)
     }
 
-    nonisolated static func blocks(in source: String) -> [Int: (image: Self, endLine: Int)] {
-        guard source.contains("![") else { return [:] }
-        var result: [Int: (image: Self, endLine: Int)] = [:]
-        for node in Document(parsing: source, options: [.disableSmartOpts]).children {
-            guard let image = standalone(in: node), let range = node.range else { continue }
-            result[range.lowerBound.line - 1] = (image, range.upperBound.line)
-        }
-        return result
-    }
-
     nonisolated func localURL(relativeTo documentURL: URL?) throws -> URL {
         guard !destination.isEmpty else { throw MarkdownImageError.invalidPath }
         let root = URL(fileURLWithPath: "/", isDirectory: true)

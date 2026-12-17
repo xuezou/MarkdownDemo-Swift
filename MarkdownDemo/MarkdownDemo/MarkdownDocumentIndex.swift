@@ -39,12 +39,8 @@ struct MarkdownDocumentIndex {
                     id: indexedBlocks.count, sourceRange: sourceRange,
                     content: .markdown(Self.headingSource(heading, raw: raw))
                 ))
-            } else if let image = MarkdownImageReference.standalone(in: node) {
-                indexedBlocks.append(MarkdownIndexedBlock(
-                    id: indexedBlocks.count, sourceRange: sourceRange, content: .image(image)
-                ))
             } else {
-                Self.appendBlocks(raw, startingAt: start, to: &indexedBlocks)
+                Self.appendBlocks(raw, node: node, startingAt: start, to: &indexedBlocks)
             }
             Self.collectHeadings(node, blocks: indexedBlocks, offsets: offsets,
                                  headings: &outline, usedAnchors: &usedAnchors)
@@ -54,9 +50,9 @@ struct MarkdownDocumentIndex {
     }
 
     nonisolated private static func appendBlocks(
-        _ raw: String, startingAt start: Int, to blocks: inout [MarkdownIndexedBlock]
+        _ raw: String, node: Markup, startingAt start: Int, to blocks: inout [MarkdownIndexedBlock]
     ) {
-        for block in MarkdownPreviewBlockParser.parseWithSourceRanges(raw) {
+        for block in MarkdownPreviewBlockParser.parseWithSourceRanges(raw, parsedNode: node) {
             blocks.append(MarkdownIndexedBlock(
                 id: blocks.count,
                 sourceRange: NSRange(location: start + block.sourceRange.location,

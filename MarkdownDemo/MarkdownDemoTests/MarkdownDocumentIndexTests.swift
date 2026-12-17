@@ -4,6 +4,62 @@ import Testing
 
 @MainActor
 struct MarkdownDocumentIndexTests {
+    @Test func escapedPipesPreserveColumnsAndInlineMarkdownInBothPreviews() throws {
+        let source = #"""
+        | 键 \| 名 | 类型 | 状态 |
+        | :--- | :---: | ---: |
+        | 中文😀 | a \| b | OK |
+        | \*原文\* | `A\|B` | **保留** |
+        | [说明](readme.md) | | |
+        """#
+        let expected = MarkdownTable(
+            headers: ["键 | 名", "类型", "状态"],
+            alignments: [.left, .center, .right],
+            rows: [
+                ["中文😀", "a | b", "OK"],
+                [#"\*原文\*"#, "`A|B`", "**保留**"],
+                ["[说明](readme.md)", "", ""]
+            ]
+        )
+        #expect(MarkdownTableParser.parse(source) == expected)
+        let document = "# 表格\n\n" + source + "\n\n下文"
+        let blocks: [MarkdownPreviewBlock] = [.markdown("# 表格"), .table(expected), .markdown("下文")]
+        #expect(MarkdownPreviewBlockParser.parse(document) == blocks)
+        let index = MarkdownDocumentIndex(document)
+        #expect(index.blocks.map(\.content) == blocks)
+        let offset = (document as NSString).range(of: "OK").location
+        #expect(index.block(atUTF16Offset: offset)?.content == .table(expected))
+        let rendered = String(MarkdownRenderer.render(markdown: source).characters)
+        #expect(rendered.contains("a | b"))
+        #expect(rendered.contains("OK"))
+    }
+
+    @Test func pipeSeparatedProseStaysTextBeforeARealTable() {
+        let fields = (0..<400).map { "field\($0): string | null" }.joined(separator: "\n")
+        let source = fields + "\n\nKey | Value\n--- | ---\na | b"
+        let expected: [MarkdownPreviewBlock] = [
+            .markdown(fields),
+            .table(MarkdownTable(headers: ["Key", "Value"], alignments: [.left, .left], rows: [["a", "b"]]))
+        ]
+        #expect(MarkdownPreviewBlockParser.parse(source) == expected)
+        #expect(MarkdownDocumentIndex(source).blocks.map(\.content) == expected)
+    }
+
+    @Test func unborderedTableKeepsShortRowsAndStopsBeforeProse() {
+        let source = "A | B | C\r\n--- | --- | ---\r\n1 | 2\r\n中文 | | 3\r\n表格后的正文"
+        let expected: [MarkdownPreviewBlock] = [
+            .table(MarkdownTable(headers: ["A", "B", "C"], alignments: [.left, .left, .left],
+                                 rows: [["1", "2", ""], ["中文", "", "3"]])),
+            .markdown("表格后的正文")
+        ]
+        #expect(MarkdownPreviewBlockParser.parse(source) == expected)
+        let index = MarkdownDocumentIndex(source)
+        #expect(index.blocks.map(\.content) == expected)
+        #expect(index.blocks.last?.sourceRange.location == (source as NSString).range(of: "表格后的正文").location)
+        let text = String(MarkdownRenderer.render(markdown: source).characters)
+        #expect(text.hasSuffix("┘\n表格后的正文"))
+    }
+
     @Test func collectsRealHeadingsAndIgnoresCodeAndEscapes() {
         let source = """
         # **Overview**

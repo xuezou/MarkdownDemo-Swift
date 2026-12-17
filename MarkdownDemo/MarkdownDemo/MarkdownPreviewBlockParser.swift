@@ -4,8 +4,9 @@
 //
 
 import Foundation
+import Markdown
 
-enum MarkdownPreviewBlock: Equatable {
+enum MarkdownPreviewBlock: Equatable, Sendable {
     case markdown(String)
     case mermaid(String)
     case table(MarkdownTable)
@@ -23,7 +24,7 @@ enum MarkdownPreviewBlockParser {
         parseWithSourceRanges(markdown).map(\.content)
     }
 
-    nonisolated static func parseWithSourceRanges(_ markdown: String) -> [MarkdownPreviewSourceBlock] {
+    nonisolated static func parseWithSourceRanges(_ markdown: String, parsedNode: Markup? = nil) -> [MarkdownPreviewSourceBlock] {
         let lines = markdown.components(separatedBy: "\n")
         var offset = 0
         var offsets = lines.map { line in
@@ -31,7 +32,7 @@ enum MarkdownPreviewBlockParser {
             return offset
         }
         offsets.append(markdown.utf16.count)
-        let images = MarkdownImageReference.blocks(in: markdown)
+        let standalone = standaloneBlocks(in: markdown, lines: lines, parsedNode: parsedNode)
         var blocks: [MarkdownPreviewSourceBlock] = []
         var markdownBuffer: [String] = []
         var bufferStart = 0
@@ -58,15 +59,11 @@ enum MarkdownPreviewBlockParser {
                 flushMarkdown()
                 append(code.block, from: index, to: code.endIndex)
                 index = code.endIndex
-            } else if let image = images[index] {
+            } else if let block = standalone[index] {
                 flushMarkdown()
-                let end = min(image.endLine, lines.count)
-                append(.image(image.image), from: index, to: end)
+                let end = min(block.end, lines.count)
+                append(block.content, from: index, to: end)
                 index = end
-            } else if let tableBlock = parseTableBlock(lines, startingAt: index) {
-                flushMarkdown()
-                append(.table(tableBlock.table), from: index, to: tableBlock.endIndex)
-                index = tableBlock.endIndex
             } else {
                 if markdownBuffer.isEmpty { bufferStart = index }
                 markdownBuffer.append(lines[index])
@@ -116,31 +113,30 @@ enum MarkdownPreviewBlockParser {
         return indentation.count <= 3 && !indentation.contains("\t")
     }
 
-    nonisolated private static func parseTableBlock(
-        _ lines: [String],
-        startingAt startIndex: Int
-    ) -> (table: MarkdownTable, endIndex: Int)? {
-        guard startIndex + 1 < lines.count else {
-            return nil
-        }
-
-        var tableLines: [String] = []
-        var index = startIndex
-        while index < lines.count {
-            let line = lines[index]
-            let trimmed = line.trimmingCharacters(in: .whitespacesAndNewlines)
-            if trimmed.isEmpty || trimmed.hasPrefix("```") || !trimmed.contains("|") {
-                break
+    nonisolated private static func standaloneBlocks(
+        in markdown: String, lines: [String], parsedNode: Markup?
+    ) -> [Int: (content: MarkdownPreviewBlock, end: Int)] {
+        var blocks: [Int: (content: MarkdownPreviewBlock, end: Int)] = [:]
+        func collect(_ node: Markup, firstLine: Int) {
+            guard let range = node.range else { return }
+            let start = range.lowerBound.line - firstLine
+            let end = range.upperBound.line - firstLine + 1
+            if let table = node as? Markdown.Table {
+                let block = MarkdownTableParser.tableBlock(table, lines: lines, firstLine: firstLine)
+                blocks[start] = (.table(block.table), block.end)
+            } else if let image = MarkdownImageReference.standalone(in: node) {
+                blocks[start] = (.image(image), end)
             }
-
-            tableLines.append(line)
-            index += 1
         }
 
-        guard let table = MarkdownTableParser.parse(tableLines.joined(separator: "\n")) else {
-            return nil
+        // The editor already parsed the document. The demo supplies a whole Markdown string.
+        if let parsedNode, let range = parsedNode.range {
+            collect(parsedNode, firstLine: range.lowerBound.line)
+        } else if markdown.contains("|") || markdown.contains("![") {
+            for node in Document(parsing: markdown, options: [.disableSmartOpts]).children {
+                collect(node, firstLine: 1)
+            }
         }
-
-        return (table, index)
+        return blocks
     }
 }

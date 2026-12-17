@@ -268,9 +268,9 @@ codeAttr.foregroundColor = .gray
 codeAttr.backgroundColor = .gray.opacity(0.1)
 ```
 
-表格则可以先按行拆分，再按 `|` 拆 cell。
+表格交给 `swift-markdown` 识别行、列和对齐方式。[MarkdownTableParser](MarkdownDemo/MarkdownDemo/MarkdownTableParser.swift) 按单元格的源码范围提取内容，保留链接、加粗和行内代码。单元格内的竖线写作 `\|`，例如 `String \| null`，不会把后面的列挤走。
 
-这个 demo 里的表格渲染是比较轻量的文本表格方案，适合验证效果。如果产品里表格很重要，建议改成 SwiftUI View 级渲染，而不是塞进一个 `AttributedString`。
+macOS 和 iPhone 预览共用 [MarkdownTableView](MarkdownDemo/MarkdownDemo/MarkdownTableView.swift) 绘制表格。需要 `AttributedString` 时，文本渲染器用同一份表格数据绘制字符边框。
 
 ---
 

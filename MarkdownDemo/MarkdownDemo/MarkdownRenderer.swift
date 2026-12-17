@@ -167,8 +167,12 @@ struct MarkdownRenderer {
             return renderUnorderedList(trimmed, formulas: formulas, theme: theme)
         }
 
-        if isTable(trimmed) {
-            return renderTableBlock(trimmed, formulas: formulas, theme: theme)
+        if let block = MarkdownTableParser.parsePrefix(trimmed) {
+            var rendered = renderTableBlock(block.table, formulas: formulas, theme: theme)
+            if !block.remainder.isEmpty {
+                rendered += renderParagraph(block.remainder, formulas: formulas, theme: theme)
+            }
+            return rendered
         }
 
         if trimmed.hasPrefix(">") {
@@ -210,11 +214,6 @@ struct MarkdownRenderer {
 
         let firstLine = nonEmptyLines[0].trimmingCharacters(in: .whitespaces)
         return firstLine.hasPrefix("- ") || firstLine.hasPrefix("* ") || firstLine.hasPrefix("+ ")
-    }
-
-    /// 检测是否为表格
-    private static func isTable(_ text: String) -> Bool {
-        MarkdownTableParser.parse(text) != nil
     }
 
     /// 检测是否为分隔线
@@ -460,11 +459,7 @@ struct MarkdownRenderer {
     }
 
     /// 渲染表格
-    private static func renderTableBlock(_ text: String, formulas: [String: LaTeXFormula], theme: MarkdownTheme) -> AttributedString {
-        guard let table = MarkdownTableParser.parse(text) else {
-            return renderParagraph(text, formulas: formulas, theme: theme)
-        }
-
+    private static func renderTableBlock(_ table: MarkdownTable, formulas: [String: LaTeXFormula], theme: MarkdownTheme) -> AttributedString {
         var result = AttributedString()
 
         let columnWidths = tableColumnWidths(table)

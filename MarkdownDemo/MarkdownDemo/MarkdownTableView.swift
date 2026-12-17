@@ -20,16 +20,17 @@ struct MarkdownTableView: View {
     }
 
     var body: some View {
+        let widths = columnWidths
         Grid(alignment: .leading, horizontalSpacing: 0, verticalSpacing: 0) {
             GridRow {
                 ForEach(table.headers.indices, id: \.self) { index in
-                MarkdownTableCell(
-                    text: table.headers[index],
-                    width: columnWidths[index],
-                    alignment: alignment(at: index),
-                    isHeader: true,
-                    theme: theme
-                )
+                    MarkdownTableCell(
+                        text: table.headers[index],
+                        width: widths[index],
+                        alignment: alignment(at: index),
+                        isHeader: true,
+                        theme: theme
+                    )
                 }
             }
 
@@ -38,7 +39,7 @@ struct MarkdownTableView: View {
                     ForEach(table.headers.indices, id: \.self) { columnIndex in
                         MarkdownTableCell(
                             text: columnIndex < row.count ? row[columnIndex] : "",
-                            width: columnWidths[columnIndex],
+                            width: widths[columnIndex],
                             alignment: alignment(at: columnIndex),
                             isHeader: false,
                             isAlternateRow: rowIndex.isMultiple(of: 2),
