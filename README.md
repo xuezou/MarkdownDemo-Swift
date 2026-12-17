@@ -2,7 +2,7 @@
 
 面向程序员的开源原生 Markdown 工具：macOS 双栏编辑与阅读，iPhone 保留渲染 Demo 列表。
 
-**macOS 下载：**[下载 Mano 0.0.3 DMG](https://github.com/xuezou/MarkdownDemo-Swift/releases/download/v0.0.3/Mano-V0.0.3-20261119.dmg) · [全部版本](https://github.com/xuezou/MarkdownDemo-Swift/releases)。应用已签名，安装包已通过 Apple 公证；`Source code` 是源码压缩包。
+**macOS 下载：**[下载 Mano 0.0.4 DMG](https://github.com/xuezou/MarkdownDemo-Swift/releases/download/v0.0.4/Mano-V0.0.4-20261217.dmg) · [全部版本](https://github.com/xuezou/MarkdownDemo-Swift/releases)。适用于搭载 Apple 芯片的 Mac，需 macOS 14 或更高版本。应用已签名，安装包已通过 Apple 公证；`Source code` 是源码压缩包。
 
 ## macOS 编辑器
 
@@ -29,9 +29,7 @@
 
 当前不加载网络图片，不处理 SVG、动画或正文内的图片混排。
 
-### 文件夹工作区（0.0.4 开发中）
-
-当前仅开发版包含此功能，0.0.3 安装包不包含。
+### 文件夹工作区
 
 通过 **File > Open Folder...**（`⌘⇧O`）或工具栏文件夹按钮打开本地目录。侧栏的 **Files** 用于浏览目录并打开、切换 `.md` 和 `.markdown` 文件；**Outline** 显示当前文档的标题大纲。
 
@@ -460,7 +458,7 @@ macOS 版本使用系统文档窗口管理 Markdown 文件：
 
 - 通过 `文件 > 打开` 或工具栏打开按钮打开现有 `.md`、`.markdown` 和纯文本文件。
 - 使用 `Command-S` 保存，或通过 `文件 > 另存为` 保存副本。
-- 每个文档拥有独立窗口；关闭未保存文档时，由系统显示确认提示。
+- 每个文档由系统独立管理。从工作区打开新文档时，优先使用原生标签页；关闭未保存文档时，由系统显示确认提示。
 - iPhone 版本仍以 Markdown 渲染示例列表作为入口。
 
 ### 编辑体验
@@ -498,26 +496,26 @@ macOS 版本使用系统文档窗口管理 Markdown 文件：
 
 ```bash
 # 1. 合并代码到 main 后打 tag（X.Y.Z 遵循语义化版本）
-git tag -a v0.0.3 -m "Mano 0.0.3：支持本地图片预览和拖入插图"
+git tag -a v0.0.4 -m "Mano 0.0.4：新增文件夹工作区，改进表格解析和编辑响应"
 
 # 2. 出包：自动构建 Release → Developer ID 签名 → 打 DMG → 公证 → 装订票据
 ./scripts/release.sh
 # 3. 签名、公证、安装验证通过后，再推送版本 tag
-git push --atomic origin main v0.0.3
+git push --atomic origin main v0.0.4
 ```
 
-产物：`dist/Mano-V0.0.3-<YYYYMMDD>.dmg`（日期为构建当天，同一天重复出包同名覆盖；DMG 内含 app 与 `/Applications` 拖拽快捷方式）。
+产物：`dist/Mano-V0.0.4-<YYYYMMDD>.dmg`（日期为构建当天，同一天重复出包同名覆盖；DMG 内含 app 与 `/Applications` 拖拽快捷方式）。
 
 本地验证打包流程可跳过公证（产物不可对外分发，Gatekeeper 会拦截）：
 
 ```bash
-./scripts/release.sh 0.0.3 --skip-notarize
+./scripts/release.sh 0.0.4 --skip-notarize
 ```
 
 发布到 GitHub Releases（可选，手动执行）：
 
 ```bash
-gh release create v0.0.3 dist/Mano-V0.0.3-YYYYMMDD.dmg --verify-tag --latest --title "Mano v0.0.3" --notes-from-tag
+gh release create v0.0.4 dist/Mano-V0.0.4-YYYYMMDD.dmg --verify-tag --latest --title "Mano v0.0.4" --notes-from-tag
 ```
 
 预览包文件名带 -unnotarized，仍有 Developer ID 签名，但未经公证，不能作为正式包发布。缺少公证凭证时先完成上面的一次性配置，或通过 NOTARY_KEYCHAIN_PROFILE 指定已有 profile。发布命令中的日期需替换为实际产物日期，不使用会混入预览包的通配符。
