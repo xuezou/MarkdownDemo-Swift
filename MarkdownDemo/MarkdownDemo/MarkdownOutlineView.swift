@@ -7,12 +7,7 @@ struct MarkdownOutlineView: View {
     let navigate: (MarkdownOutlineHeading) -> Void
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            Label("Outline", systemImage: "list.bullet.indent")
-                .font(.headline)
-                .padding(.horizontal, 16)
-                .frame(height: 41)
-            Divider()
+        Group {
             if headings.isEmpty {
                 Text("No Headings")
                     .font(.callout)
@@ -38,8 +33,6 @@ struct MarkdownOutlineView: View {
                 .listStyle(.sidebar)
             }
         }
-        .frame(minWidth: 160, idealWidth: 200, maxWidth: 240)
-        .background(.background)
         .accessibilityIdentifier("editor.outline")
     }
 }

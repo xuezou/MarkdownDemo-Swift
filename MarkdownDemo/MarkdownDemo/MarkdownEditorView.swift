@@ -12,6 +12,7 @@ import UniformTypeIdentifiers
 struct MarkdownEditorView: View {
     @Binding var document: MarkdownEditorDocument
     let fileURL: URL?
+    @Bindable var workspace: MarkdownWorkspace
     @State private var isOpeningFile = false
     @State private var openErrorMessage: String?
     @State private var mode = EditorMode.split
@@ -19,7 +20,7 @@ struct MarkdownEditorView: View {
     @StateObject private var imageImporter = MarkdownImageImportController()
     @State private var resourceNotice: String?
     @AppStorage("editor.darkPreview") private var darkPreview = false
-    @AppStorage("editor.showOutline") private var showOutline = true
+    @AppStorage("editor.showOutline") private var showStandaloneSidebar = true
     @AppStorage("editor.followSelection") private var followSelection = true
     @State private var documentIndex = MarkdownDocumentIndex.empty
     @State private var previewTarget: MarkdownPreviewTarget?
@@ -27,23 +28,23 @@ struct MarkdownEditorView: View {
     private var theme: MarkdownTheme { darkPreview ? .dark : .light }
     @Environment(\.openDocument) private var openDocument
 
-    init(document: Binding<MarkdownEditorDocument>, fileURL: URL? = nil) {
+    init(document: Binding<MarkdownEditorDocument>, fileURL: URL? = nil, workspace: MarkdownWorkspace) {
         _document = document
         self.fileURL = fileURL
+        self.workspace = workspace
     }
 
     private var indexSource: MarkdownDocumentIndex.Source { .init(text: document.markdown) }
+    private var sidebarVisibility: Binding<Bool> {
+        workspace.rootURL == nil ? $showStandaloneSidebar : $workspace.showsSidebar
+    }
 
     var body: some View {
         NavigationStack {
             VStack(spacing: 0) {
                 HStack(spacing: 0) {
-                    if showOutline {
-                        MarkdownOutlineView(
-                            headings: documentIndex.headings,
-                            selectedID: documentIndex.heading(atUTF16Offset: sourceOffset)?.id,
-                            navigate: navigate
-                        )
+                    if sidebarVisibility.wrappedValue {
+                        sidebar
                         Divider()
                     }
                     editorContent
@@ -90,14 +91,49 @@ struct MarkdownEditorView: View {
         .frame(minWidth: 760, minHeight: 360)
     }
 
+    private var sidebar: some View {
+        VStack(spacing: 0) {
+            Picker("Sidebar", selection: $workspace.section) {
+                Text("Files").tag(MarkdownWorkspace.Section.files)
+                Text("Outline").tag(MarkdownWorkspace.Section.outline)
+            }
+            .pickerStyle(.segmented)
+            .labelsHidden()
+            .padding(.horizontal, 10)
+            .frame(height: 41)
+            Divider()
+            switch workspace.section {
+            case .files:
+                MarkdownWorkspaceView(workspace: workspace, currentURL: fileURL) { url in
+                    openFile(at: url, inWorkspace: true)
+                }
+            case .outline:
+                MarkdownOutlineView(
+                    headings: documentIndex.headings,
+                    selectedID: documentIndex.heading(atUTF16Offset: sourceOffset)?.id,
+                    navigate: navigate
+                )
+            }
+        }
+        .frame(minWidth: 180, idealWidth: 210, maxWidth: 240)
+        .background(.background)
+    }
+
     @ToolbarContentBuilder private var navigationToolbar: some ToolbarContent {
         ToolbarItem {
-            Toggle(isOn: $showOutline) {
-                Label("Outline", systemImage: "sidebar.left")
+            Toggle(isOn: sidebarVisibility) {
+                Label("Sidebar", systemImage: "sidebar.left")
             }
             .toggleStyle(.button)
-            .help(showOutline ? "Hide Outline" : "Show Outline")
+            .help(sidebarVisibility.wrappedValue ? "Hide Sidebar" : "Show Sidebar")
             .accessibilityIdentifier("editor.toggleOutline")
+        }
+        ToolbarItem {
+            Button(action: workspace.chooseFolder) {
+                Label("Open Folder...", systemImage: "folder")
+            }
+            .help("Open Folder")
+            .accessibilityIdentifier("editor.openFolder")
         }
         ToolbarItem {
             Toggle(isOn: $followSelection) {
@@ -151,7 +187,7 @@ struct MarkdownEditorView: View {
         }
         ToolbarItem {
             Button { isOpeningFile = true } label: {
-                Label("Open", systemImage: "folder")
+                Label("Open Markdown File", systemImage: "doc")
             }
             .help("Open Markdown File")
         }
@@ -250,10 +286,28 @@ struct MarkdownEditorView: View {
     }
 
     private func openFile(_ result: Result<[URL], Error>) {
+        switch result {
+        case .success(let urls):
+            if let url = urls.first { openFile(at: url) }
+        case .failure(let error):
+            openErrorMessage = error.localizedDescription
+        }
+    }
+
+    private func openFile(at url: URL, inWorkspace: Bool = false) {
+        let source = inWorkspace ? NSApp.keyWindow : nil
+        let documents = NSDocumentController.shared
+        let alreadyOpen = documents.document(for: url) != nil
         Task { @MainActor in
             do {
-                guard let url = try result.get().first else { return }
                 try await openDocument(at: url)
+                // Group only newly opened documents. Never move an existing window or replace its buffer.
+                guard !alreadyOpen, let source, source.isVisible, source.tabbingMode != .disallowed,
+                      let target = documents.document(for: url)?.windowControllers.first?.window,
+                      target !== source, target.tabbingMode != .disallowed, target.tabGroup == nil
+                else { return }
+                source.addTabbedWindow(target, ordered: .above)
+                target.makeKeyAndOrderFront(nil)
             } catch {
                 openErrorMessage = error.localizedDescription
             }
@@ -326,6 +380,6 @@ private struct PaneHeader: View {
 }
 
 #Preview {
-    MarkdownEditorView(document: .constant(MarkdownEditorDocument()))
+    MarkdownEditorView(document: .constant(MarkdownEditorDocument()), workspace: MarkdownWorkspace())
 }
 #endif

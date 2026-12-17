@@ -9,11 +9,23 @@ import SwiftUI
 
 @main
 struct MarkdownDemoApp: App {
+    #if os(macOS)
+    @State private var workspace = MarkdownWorkspace()
+    #endif
+
     var body: some Scene {
         #if os(macOS)
         DocumentGroup(newDocument: MarkdownEditorDocument()) { file in
             MarkdownThemeRoot {
-                MarkdownEditorView(document: file.$document, fileURL: file.fileURL)
+                MarkdownEditorView(document: file.$document, fileURL: file.fileURL, workspace: workspace)
+            }
+        }
+        .commands {
+            CommandGroup(after: .newItem) {
+                Button("Open Folder...", action: workspace.chooseFolder)
+                    .keyboardShortcut("o", modifiers: [.command, .shift])
+                Button("Close Folder") { workspace.setFolder(nil) }
+                    .disabled(workspace.rootURL == nil)
             }
         }
         #else
