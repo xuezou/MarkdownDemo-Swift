@@ -4,6 +4,21 @@ import Testing
 
 @MainActor
 struct MarkdownDocumentIndexTests {
+    @Test func backgroundIndexUsesExactSourceAndIgnoresCancelledEdits() async throws {
+        let first = MarkdownDocumentIndex.Source(text: "é\n\n# 标题")
+        let latest = MarkdownDocumentIndex.Source(text: "e\u{301}\n\n# 标题")
+        #expect(first.text == latest.text)
+        #expect(first != latest)
+
+        let pending = Task { try await first.makeIndex(debounce: true) }
+        pending.cancel()
+        await #expect(throws: CancellationError.self) { try await pending.value }
+
+        let index = try await latest.makeIndex(debounce: false)
+        #expect(index.source == latest)
+        #expect(index.headings.first?.id == (latest.text as NSString).range(of: "# 标题").location)
+    }
+
     @Test func escapedPipesPreserveColumnsAndInlineMarkdownInBothPreviews() throws {
         let source = #"""
         | 键 \| 名 | 类型 | 状态 |

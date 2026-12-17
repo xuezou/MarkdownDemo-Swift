@@ -21,7 +21,7 @@ struct MarkdownEditorView: View {
     @AppStorage("editor.darkPreview") private var darkPreview = false
     @AppStorage("editor.showOutline") private var showOutline = true
     @AppStorage("editor.followSelection") private var followSelection = true
-    @State private var documentIndex: MarkdownDocumentIndex
+    @State private var documentIndex = MarkdownDocumentIndex.empty
     @State private var previewTarget: MarkdownPreviewTarget?
     @State private var sourceOffset = 0
     private var theme: MarkdownTheme { darkPreview ? .dark : .light }
@@ -30,8 +30,9 @@ struct MarkdownEditorView: View {
     init(document: Binding<MarkdownEditorDocument>, fileURL: URL? = nil) {
         _document = document
         self.fileURL = fileURL
-        _documentIndex = State(initialValue: MarkdownDocumentIndex(document.wrappedValue.markdown))
     }
+
+    private var indexSource: MarkdownDocumentIndex.Source { .init(text: document.markdown) }
 
     var body: some View {
         NavigationStack {
@@ -69,8 +70,11 @@ struct MarkdownEditorView: View {
             } message: {
                 Text(openErrorMessage ?? imageImporter.errorMessage ?? resourceNotice ?? "")
             }
-            .onChange(of: document.markdown) {
-                documentIndex = MarkdownDocumentIndex(document.markdown)
+            .task(id: indexSource) { [source = indexSource] in
+                guard source != documentIndex.source,
+                      let index = try? await source.makeIndex(debounce: !documentIndex.source.text.isEmpty),
+                      !Task.isCancelled, source == indexSource else { return }
+                documentIndex = index
                 updatePreviewPosition()
             }
             .onChange(of: editor.selectionLocation) {
@@ -192,13 +196,14 @@ struct MarkdownEditorView: View {
     }
 
     private func navigate(_ heading: MarkdownOutlineHeading) {
+        guard documentIndex.source == indexSource else { return }
         sourceOffset = heading.id
         previewTarget = MarkdownPreviewTarget(blockID: heading.blockID)
         editor.navigate(toUTF16Offset: heading.id, focus: mode != .read)
     }
 
     private func updatePreviewPosition(force: Bool = false) {
-        guard followSelection, mode == .split,
+        guard followSelection, mode == .split, documentIndex.source == indexSource,
               let block = documentIndex.block(atUTF16Offset: sourceOffset) else { return }
         previewTarget = .following(blockID: block.id, previous: previewTarget, force: force)
     }
@@ -221,11 +226,13 @@ struct MarkdownEditorView: View {
     private func documentURLChanged(from previous: URL?, to current: URL?) {
         imageImporter.documentURL = current
         guard let previous, let current,
-              previous.deletingLastPathComponent() != current.deletingLastPathComponent(),
-              documentIndex.blocks.contains(where: { block in
-                  if case .image(let image) = block.content { return image.isRelative }
-                  return false
-              }) else { return }
+              previous.deletingLastPathComponent() != current.deletingLastPathComponent() else { return }
+        // Save As may finish while a recently inserted image is still being indexed.
+        let index = documentIndex.source == indexSource ? documentIndex : MarkdownDocumentIndex(document.markdown)
+        guard index.blocks.contains(where: { block in
+            if case .image(let image) = block.content { return image.isRelative }
+            return false
+        }) else { return }
         resourceNotice = "Images now resolve from the new document folder. Copy the assets folder alongside the document if needed; image files have not been moved."
     }
 

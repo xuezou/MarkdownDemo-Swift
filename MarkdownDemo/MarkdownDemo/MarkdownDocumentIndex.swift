@@ -1,13 +1,13 @@
 import Foundation
 import Markdown
 
-struct MarkdownIndexedBlock: Identifiable, Equatable {
+struct MarkdownIndexedBlock: Identifiable, Equatable, Sendable {
     let id: Int
     let sourceRange: NSRange
     let content: MarkdownPreviewBlock
 }
 
-struct MarkdownOutlineHeading: Identifiable, Equatable {
+struct MarkdownOutlineHeading: Identifiable, Equatable, Sendable {
     let id: Int
     let title: String
     let level: Int
@@ -15,11 +15,32 @@ struct MarkdownOutlineHeading: Identifiable, Equatable {
     let blockID: Int
 }
 
-struct MarkdownDocumentIndex {
+struct MarkdownDocumentIndex: Sendable {
+    struct Source: Equatable, Sendable {
+        let text: String
+
+        // Canonically equivalent strings can have different NSTextView offsets.
+        nonisolated static func == (lhs: Self, rhs: Self) -> Bool {
+            lhs.text.utf8.elementsEqual(rhs.text.utf8)
+        }
+
+        @concurrent
+        nonisolated func makeIndex(debounce: Bool) async throws -> MarkdownDocumentIndex {
+            if debounce { try await Task.sleep(for: .milliseconds(100)) }
+            try Task.checkCancellation()
+            let index = MarkdownDocumentIndex(text)
+            try Task.checkCancellation()
+            return index
+        }
+    }
+
+    static let empty = MarkdownDocumentIndex("")
+    let source: Source
     let blocks: [MarkdownIndexedBlock]
     let headings: [MarkdownOutlineHeading]
 
     nonisolated init(_ source: String) {
+        self.source = Source(text: source)
         let text = source as NSString
         let offsets = Self.lineOffsets(in: text)
         var indexedBlocks: [MarkdownIndexedBlock] = []
