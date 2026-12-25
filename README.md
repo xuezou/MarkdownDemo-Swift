@@ -2,7 +2,7 @@
 
 面向程序员的开源原生 Markdown 工具：macOS 双栏编辑与阅读，iPhone 保留渲染 Demo 列表。
 
-**macOS 下载：**[下载 Mano 0.0.4 DMG](https://github.com/xuezou/MarkdownDemo-Swift/releases/download/v0.0.4/Mano-V0.0.4-20261217.dmg) · [全部版本](https://github.com/xuezou/MarkdownDemo-Swift/releases)。适用于搭载 Apple 芯片的 Mac，需 macOS 14 或更高版本。应用已签名，安装包已通过 Apple 公证；`Source code` 是源码压缩包。
+**macOS 下载：**[下载 Mano 0.0.5 DMG](https://github.com/xuezou/MarkdownDemo-Swift/releases/download/v0.0.5/Mano-V0.0.5-20261225.dmg) · [全部版本](https://github.com/xuezou/MarkdownDemo-Swift/releases)。适用于搭载 Apple 芯片的 Mac，需 macOS 14 或更高版本。应用已签名，安装包已通过 Apple 公证；`Source code` 是源码压缩包。
 
 ## macOS 编辑器
 
@@ -35,7 +35,7 @@
 
 同一次运行中的文档窗口共享一个工作区。目录按需读取，跳过隐藏项、符号链接和应用包。外部增删文件后，点击目录名旁的刷新按钮。切换或关闭文件夹不会关闭文档，保存和撤销仍由各文档独立处理。暂不在重启后恢复工作区。
 
-### 工作区终端（0.0.5 开发中）
+### 工作区终端
 
 通过 **Terminal > Show Terminal**、左下角的终端按钮或 `Control` + 反引号打开底部面板。尚未打开工作区时，先选择文件夹。只打开 Markdown 文件或文件夹不会启动 shell。
 
@@ -43,7 +43,7 @@
 - 隐藏面板或切换文档会保留进程和输出。切换、关闭工作区或结束运行中的会话前会要求确认。输入 `exit` 后保留输出，可点击重启按钮。
 - 终端命令使用当前用户权限，工作区只是初始目录，不是文件访问边界。可手动运行已安装的 CLI；Mano 不会自动执行 Markdown 中的命令或接入特定 AI 服务。
 
-从源码构建 macOS 版时，首次使用 [SwiftTerm 1.99.6](https://github.com/migueldeicaza/SwiftTerm/releases/tag/v1.99.6) 可能需要在 Xcode 中检查并启用 [SwiftTermBuildInfoPlugin](https://github.com/migueldeicaza/SwiftTerm/blob/v1.99.6/Plugins/SwiftTermBuildInfoPlugin/plugin.swift)。该插件生成版本信息和终端能力表。此功能尚未包含在 0.0.4 安装包中。
+从源码构建 macOS 版时，首次使用 [SwiftTerm 1.99.6](https://github.com/migueldeicaza/SwiftTerm/releases/tag/v1.99.6) 可能需要在 Xcode 中检查并启用 [SwiftTermBuildInfoPlugin](https://github.com/migueldeicaza/SwiftTerm/blob/v1.99.6/Plugins/SwiftTermBuildInfoPlugin/plugin.swift)。该插件生成版本信息和终端能力表。直接安装 DMG 无需这一步。
 
 ## iOS 自定义 Markdown 渲染实践：从成品库到可魔改 Demo
 
@@ -502,26 +502,26 @@ macOS 版本使用系统文档窗口管理 Markdown 文件：
 
 ```bash
 # 1. 合并代码到 main 后打 tag（X.Y.Z 遵循语义化版本）
-git tag -a v0.0.4 -m "Mano 0.0.4：新增文件夹工作区，改进表格解析和编辑响应"
+git tag -a v0.0.5 -m "Mano 0.0.5：新增工作区交互式终端，切换文档时保留会话"
 
 # 2. 出包：自动构建 Release → Developer ID 签名 → 打 DMG → 公证 → 装订票据
 ./scripts/release.sh
 # 3. 签名、公证、安装验证通过后，再推送版本 tag
-git push --atomic origin main v0.0.4
+git push --atomic origin main v0.0.5
 ```
 
-产物：`dist/Mano-V0.0.4-<YYYYMMDD>.dmg`（日期为构建当天，同一天重复出包同名覆盖；DMG 内含 app 与 `/Applications` 拖拽快捷方式）。
+产物：`dist/Mano-V0.0.5-<YYYYMMDD>.dmg`（日期为构建当天，同一天重复出包同名覆盖；DMG 内含 app 与 `/Applications` 拖拽快捷方式）。
 
 本地验证打包流程可跳过公证（产物不可对外分发，Gatekeeper 会拦截）：
 
 ```bash
-./scripts/release.sh 0.0.4 --skip-notarize
+./scripts/release.sh 0.0.5 --skip-notarize
 ```
 
 发布到 GitHub Releases（可选，手动执行）：
 
 ```bash
-gh release create v0.0.4 dist/Mano-V0.0.4-YYYYMMDD.dmg --verify-tag --latest --title "Mano v0.0.4" --notes-from-tag
+gh release create v0.0.5 dist/Mano-V0.0.5-YYYYMMDD.dmg --verify-tag --latest --title "Mano v0.0.5" --notes-from-tag
 ```
 
 预览包文件名带 -unnotarized，仍有 Developer ID 签名，但未经公证，不能作为正式包发布。缺少公证凭证时先完成上面的一次性配置，或通过 NOTARY_KEYCHAIN_PROFILE 指定已有 profile。发布命令中的日期需替换为实际产物日期，不使用会混入预览包的通配符。

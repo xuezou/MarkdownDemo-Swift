@@ -2,7 +2,7 @@
 
 First milestone: one interactive shell shared by the macOS workspace. No AI provider, automatic command execution, or iPhone changes.
 
-- [x] Link SwiftTerm on macOS only. Keep the 0.0.4 download and the existing Markdown dependency.
+- [x] Link SwiftTerm on macOS only. Keep the existing Markdown dependency.
 - [x] Start a PTY only on explicit request. Use the workspace folder as the working directory, not interpolated shell input.
 - [x] Offer a resizable terminal panel with a shortcut. Preserve it across document switches and hiding. Distinguish hiding from ending the shell.
 - [x] Verify real PTY interaction and lifecycle, run the macOS unit suite and compile the iPhone app and tests. Leave visual validation to the user.
