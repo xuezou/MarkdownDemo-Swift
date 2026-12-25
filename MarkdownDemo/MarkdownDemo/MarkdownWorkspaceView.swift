@@ -11,10 +11,32 @@ extension MarkdownWorkspace {
         panel.directoryURL = rootURL
         panel.prompt = "Open Folder"
         guard panel.runModal() == .OK, let url = panel.url else { return }
-        setFolder(url)
+        setFolder(url, confirmEnd: confirmEndTerminal)
         if NSDocumentController.shared.documents.isEmpty {
             NSDocumentController.shared.newDocument(nil)
         }
+    }
+
+    func closeFolder() {
+        setFolder(nil, confirmEnd: confirmEndTerminal)
+    }
+
+    func toggleTerminal() {
+        if let terminal {
+            terminal.isVisible.toggle()
+        } else {
+            if rootURL == nil { chooseFolder() }
+            startTerminal()
+        }
+    }
+
+    func confirmEndTerminal() -> Bool {
+        let alert = NSAlert()
+        alert.messageText = "End the workspace terminal?"
+        alert.informativeText = "The shell and its running jobs may stop. The terminal history will be cleared."
+        alert.addButton(withTitle: "Cancel")
+        alert.addButton(withTitle: "End Session").hasDestructiveAction = true
+        return alert.runModal() == .alertSecondButtonReturn
     }
 }
 
@@ -35,7 +57,7 @@ struct MarkdownWorkspaceView: View {
                 Button("Refresh", systemImage: "arrow.clockwise", action: workspace.refresh)
                     .labelStyle(.iconOnly)
                     .help("Refresh Files")
-                Button("Close Folder", systemImage: "xmark") { workspace.setFolder(nil) }
+                Button("Close Folder", systemImage: "xmark", action: workspace.closeFolder)
                     .labelStyle(.iconOnly)
                     .help("Close Folder")
             }

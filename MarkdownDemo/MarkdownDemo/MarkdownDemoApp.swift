@@ -24,8 +24,18 @@ struct MarkdownDemoApp: App {
             CommandGroup(after: .newItem) {
                 Button("Open Folder...", action: workspace.chooseFolder)
                     .keyboardShortcut("o", modifiers: [.command, .shift])
-                Button("Close Folder") { workspace.setFolder(nil) }
+                Button("Close Folder", action: workspace.closeFolder)
                     .disabled(workspace.rootURL == nil)
+            }
+            CommandMenu("Terminal") {
+                Button(workspace.terminal?.isVisible == true ? "Hide Terminal" : "Show Terminal",
+                       action: workspace.toggleTerminal)
+                    .keyboardShortcut("`", modifiers: .control)
+                    .disabled(workspace.activeEditorID == nil)
+                Button("End Session...") {
+                    workspace.endTerminal(confirm: workspace.confirmEndTerminal)
+                }
+                .disabled(workspace.terminal == nil)
             }
         }
         #else

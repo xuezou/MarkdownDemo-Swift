@@ -15,6 +15,8 @@ final class MarkdownWorkspace {
 
     var section = Section.outline
     var showsSidebar = true
+    var activeEditorID: UUID?
+    private(set) var terminal: MarkdownTerminalSession?
     private(set) var rootURL: URL?
     private(set) var expanded: Set<URL> = []
     private(set) var listings: [URL: Result<[Entry], Error>] = [:]
@@ -22,7 +24,8 @@ final class MarkdownWorkspace {
     @ObservationIgnored private var reads: [URL: Task<[Entry], Error>] = [:]
     private var hasScopedAccess = false
 
-    func setFolder(_ folder: URL?) {
+    func setFolder(_ folder: URL?, confirmEnd: () -> Bool = { false }) {
+        if folder != rootURL, !endTerminal(confirm: confirmEnd) { return }
         if hasScopedAccess { rootURL?.stopAccessingSecurityScopedResource() }
         hasScopedAccess = folder?.startAccessingSecurityScopedResource() ?? false
         rootURL = folder
@@ -30,6 +33,24 @@ final class MarkdownWorkspace {
         showsSidebar = true
         expanded.removeAll()
         refresh()
+    }
+
+    func startTerminal(environment: [String: String] = ProcessInfo.processInfo.environment) {
+        guard let rootURL else { return }
+        if let terminal, terminal.status == .running {
+            terminal.isVisible = true
+            return
+        }
+        terminal = MarkdownTerminalSession(directory: rootURL, environment: environment)
+    }
+
+    @discardableResult
+    func endTerminal(confirm: () -> Bool) -> Bool {
+        guard let terminal else { return true }
+        guard terminal.status != .running || confirm() else { return false }
+        terminal.end()
+        self.terminal = nil
+        return true
     }
 
     func refresh() {

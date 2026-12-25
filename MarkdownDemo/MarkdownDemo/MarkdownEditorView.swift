@@ -13,6 +13,8 @@ struct MarkdownEditorView: View {
     @Binding var document: MarkdownEditorDocument
     let fileURL: URL?
     @Bindable var workspace: MarkdownWorkspace
+    @State private var editorID = UUID()
+    @Environment(\.controlActiveState) private var activation
     @State private var isOpeningFile = false
     @State private var openErrorMessage: String?
     @State private var mode = EditorMode.split
@@ -47,10 +49,16 @@ struct MarkdownEditorView: View {
                         sidebar
                         Divider()
                     }
-                    editorContent
+                    VSplitView {
+                        editorContent.frame(minHeight: 170)
+                        if workspace.activeEditorID == editorID, let session = workspace.terminal, session.isVisible {
+                            MarkdownTerminalPanel(workspace: workspace, session: session)
+                                .frame(minHeight: 128, idealHeight: 220)
+                        }
+                    }
                 }
                 Divider()
-                MarkdownStatisticsBar(markdown: document.markdown)
+                MarkdownStatisticsBar(markdown: document.markdown, workspace: workspace)
             }
             .toolbar {
                 navigationToolbar
@@ -84,9 +92,15 @@ struct MarkdownEditorView: View {
             }
             .onChange(of: followSelection) { updatePreviewPosition(force: true) }
             .onChange(of: mode) { updatePreviewPosition(force: true) }
+            .onChange(of: activation, initial: true) {
+                if activation == .key { workspace.activeEditorID = editorID }
+            }
             .onAppear { imageImporter.documentURL = fileURL }
             .onChange(of: fileURL) { previous, current in documentURLChanged(from: previous, to: current) }
-            .onDisappear { imageImporter.cancel() }
+            .onDisappear {
+                imageImporter.cancel()
+                if workspace.activeEditorID == editorID { workspace.activeEditorID = nil }
+            }
         }
         .frame(minWidth: 760, minHeight: 360)
     }
@@ -340,10 +354,19 @@ private enum EditorMode: Hashable {
 
 private struct MarkdownStatisticsBar: View {
     let markdown: String
+    let workspace: MarkdownWorkspace
     @State private var statistics = MarkdownTextStatistics("")
 
     var body: some View {
         HStack(spacing: 16) {
+            Button("Terminal", systemImage: "terminal", action: workspace.toggleTerminal)
+                .buttonStyle(.borderless)
+                .labelStyle(.iconOnly)
+                .foregroundStyle(workspace.terminal == nil ? Color.secondary : Color.accentColor)
+                .font(.system(size: 14))
+                .frame(width: 24, height: 24)
+                .help(workspace.terminal?.isVisible == true ? "Hide Terminal" : "Show Terminal")
+                .accessibilityIdentifier("editor.toggleTerminal")
             Spacer(minLength: 0)
             Text("\(statistics.words) words")
             Text("\(statistics.characters) characters")

@@ -35,9 +35,15 @@
 
 同一次运行中的文档窗口共享一个工作区。目录按需读取，跳过隐藏项、符号链接和应用包。外部增删文件后，点击目录名旁的刷新按钮。切换或关闭文件夹不会关闭文档，保存和撤销仍由各文档独立处理。暂不在重启后恢复工作区。
 
-## macOS 后续方向
+### 工作区终端（0.0.5 开发中）
 
-- **0.0.5：工作区终端。** 在当前工作区内使用终端运行命令，为后续接入 AI 命令行工具（CLI）打基础。此版本的目标是终端本身，不包含特定 AI 工具的集成。
+通过 **Terminal > Show Terminal**、左下角的终端按钮或 `Control` + 反引号打开底部面板。尚未打开工作区时，先选择文件夹。只打开 Markdown 文件或文件夹不会启动 shell。
+
+- 每个工作区使用一个本地交互式登录 shell，从工作区根目录启动。可拖动分隔线调整高度，使用 `Ctrl+C` 中断前台命令。
+- 隐藏面板或切换文档会保留进程和输出。切换、关闭工作区或结束运行中的会话前会要求确认。输入 `exit` 后保留输出，可点击重启按钮。
+- 终端命令使用当前用户权限，工作区只是初始目录，不是文件访问边界。可手动运行已安装的 CLI；Mano 不会自动执行 Markdown 中的命令或接入特定 AI 服务。
+
+从源码构建 macOS 版时，首次使用 [SwiftTerm 1.99.6](https://github.com/migueldeicaza/SwiftTerm/releases/tag/v1.99.6) 可能需要在 Xcode 中检查并启用 [SwiftTermBuildInfoPlugin](https://github.com/migueldeicaza/SwiftTerm/blob/v1.99.6/Plugins/SwiftTermBuildInfoPlugin/plugin.swift)。该插件生成版本信息和终端能力表。此功能尚未包含在 0.0.4 安装包中。
 
 ## iOS 自定义 Markdown 渲染实践：从成品库到可魔改 Demo
 
